@@ -50,64 +50,77 @@ function setupOverlay() {
     console.log("Clickable Subtitles Plugin: Using simpleMode");
 
     // Set up subtitle styling
-    overlay.setStyle(`
+     overlay.setStyle(`
       * {
         margin: 0;
         padding: 0;
         box-sizing: border-box;
       }
 
-      body {
+      html, body {
         width: 100%;
-        height: 100vh;
+        height: 100%;
+      }
+
+      body {
         overflow: hidden;
         background: transparent;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, system-ui,
+                     "SF Pro Text", "SF Pro Display",
+                     "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
       }
 
       #subtitle-container {
         position: absolute;
-        bottom: 10%;
         left: 0;
         right: 0;
+        bottom: 15%;
         display: flex;
         justify-content: center;
-        align-items: center;
         pointer-events: none;
       }
 
       #subtitle-text {
-        font-size: 5vh;
-        font-weight: normal;
-        color: white;
-        text-align: center;
-        padding: 8px 16px;
+        pointer-events: auto;
         max-width: 90%;
-        line-height: 1.3;
-        -webkit-text-stroke: 0.7px rgba(0, 0, 0, 0.85);
-        text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.75);
+        text-align: center;
+
+        font-size: 5vh;
+        line-height: 1.35;
+        font-weight: 500;
+
+        /* colors */
+        color: #ffffff;
+        background: rgba(0, 0, 0, 0.55);
+        padding: 8px 16px;
+        border-radius: 10px;
+
+        /* subtle outline + shadow */
+        text-shadow:
+          0 0 2px rgba(0, 0, 0, 0.8),
+          0 1px 3px rgba(0, 0, 0, 0.9);
+        -webkit-text-stroke: 0.2px rgba(0, 0, 0, 0.7);
+
         user-select: text;
         -webkit-user-select: text;
         cursor: text;
-        pointer-events: auto;
-        transition: opacity 0.2s ease-in-out;
+
+        transition: opacity 0.15s ease-out;
       }
 
-      /* Medium-small windows: increase font, reduce stroke */
+          /* Medium-small windows: increase font, reduce stroke */
       @media (max-height: 600px) {
         #subtitle-text {
           font-size: 6vh;
-          -webkit-text-stroke: 0.7px rgba(0, 0, 0, 0.85);
-          text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.75);
         }
       }
 
-      /* Small windows: increase font more, lighter stroke */
+          /* Small windows: increase font more, lighter stroke */
       @media (max-height: 400px) {
         #subtitle-text {
           font-size: 7vh;
-          -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.8);
-          text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
         }
       }
 
@@ -284,7 +297,8 @@ function escapeHTML(text) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+    .replace(/'/g, '&#039;')
+    .replace(/(?:\r\n|\r|\n)/g, '<br/>');
 }
 
 /**
