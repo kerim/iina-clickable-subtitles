@@ -20,6 +20,49 @@ let currentSubtitle = {
 };
 
 let overlayLoaded = false;
+let subtitleStyle = "";
+
+function numberOption(name, fallback, min, max) {
+  try {
+    const value = mpv.getNumber(name);
+    return typeof value === "number" && Number.isFinite(value)
+      && value >= min && value <= max ? value : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function readSubtitleStyle() {
+  // mpv text sizes and margins are measured against a 720px reference height.
+  const size = numberOption("sub-font-size", 38, 1, 200);
+  const scale = numberOption("sub-scale", 1, 0.01, 10);
+  const margin = numberOption("sub-margin-y", 34, 0, 720);
+  const pos = numberOption("sub-pos", 100, 0, 150);
+  let family = "system-ui, sans-serif";
+  try {
+    const font = mpv.getString("sub-font");
+    if (typeof font === "string" && font.trim() && !/[<>;{}\x00-\x1f]/.test(font)) {
+      const generic = ["sans-serif", "serif", "monospace", "system-ui"];
+      family = generic.includes(font) ? font : JSON.stringify(font) + ", system-ui, sans-serif";
+    }
+  } catch (_) {}
+  let weight = 500;
+  try {
+    if (mpv.getFlag("sub-bold")) weight = 700;
+  } catch (_) {}
+  const sizeVH = Math.min(20, Math.max(0.5, size * scale / 7.2));
+  const bottom = Math.min(90, Math.max(0, 100 - pos + margin / 7.2));
+  return "--subtitle-size:" + sizeVH.toFixed(3) + "vh;--subtitle-bottom:" + bottom.toFixed(3) +
+    "%;--subtitle-font:" + family + ";--subtitle-weight:" + weight + ";";
+}
+
+function refreshSubtitleStyle() {
+  const next = readSubtitleStyle();
+  if (next !== subtitleStyle) {
+    subtitleStyle = next;
+    sendSubtitleToOverlay();
+  }
+}
 
 /**
  * Initialize the plugin
@@ -62,12 +105,13 @@ function setupOverlay() {
         height: 100vh;
         overflow: hidden;
         background: transparent;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
 
       #subtitle-container {
         position: absolute;
-        bottom: 10%;
+        bottom: var(--subtitle-bottom, 4.72%);
         left: 0;
         right: 0;
         display: flex;
@@ -77,38 +121,26 @@ function setupOverlay() {
       }
 
       #subtitle-text {
-        font-size: 5vh;
-        font-weight: normal;
+        font-size: var(--subtitle-size, 5.28vh);
+        font-family: var(--subtitle-font, system-ui, sans-serif);
+        font-weight: var(--subtitle-weight, 500);
         color: white;
         text-align: center;
-        padding: 8px 16px;
+        padding: 0 0.35em;
         max-width: 90%;
-        line-height: 1.3;
-        -webkit-text-stroke: 0.7px rgba(0, 0, 0, 0.85);
-        text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.75);
+        line-height: 1.25;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        text-shadow: -0.035em -0.035em 0.025em #000,
+                     0.035em -0.035em 0.025em #000,
+                     -0.035em 0.035em 0.025em #000,
+                     0.035em 0.035em 0.025em #000,
+                     0 0.035em 0.09em rgba(0,0,0,0.9);
         user-select: text;
         -webkit-user-select: text;
         cursor: text;
         pointer-events: auto;
         transition: opacity 0.2s ease-in-out;
-      }
-
-      /* Medium-small windows: increase font, reduce stroke */
-      @media (max-height: 600px) {
-        #subtitle-text {
-          font-size: 6vh;
-          -webkit-text-stroke: 0.7px rgba(0, 0, 0, 0.85);
-          text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.75);
-        }
-      }
-
-      /* Small windows: increase font more, lighter stroke */
-      @media (max-height: 400px) {
-        #subtitle-text {
-          font-size: 7vh;
-          -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.8);
-          text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
-        }
       }
 
       #subtitle-text:empty {
@@ -134,6 +166,7 @@ function setupOverlay() {
     console.log("Clickable Subtitles Plugin: Overlay shown");
 
     overlayLoaded = true;
+    refreshSubtitleStyle();
 
     // Hide native IINA subtitles since we're showing them in the overlay
     try {
@@ -176,6 +209,9 @@ function setupSubtitleTracking() {
   setInterval(() => {
     updateSubtitleData();
   }, 100); // Check every 100ms
+
+  // Only replace the overlay when a subtitle appearance setting changes.
+  setInterval(refreshSubtitleStyle, 750);
 
   // Also check on subtitle track changes
   event.on("mpv.sid.changed", () => {
@@ -261,11 +297,12 @@ function sendSubtitleToOverlay() {
   try {
     // Update overlay content with current subtitle text
     // Using simpleMode, so we update via setContent instead of postMessage
+    const style = escapeHTML(subtitleStyle);
     const subtitleHTML = currentSubtitle.text && currentSubtitle.text.trim().length > 0
-      ? `<div id="subtitle-container">
+      ? `<div id="subtitle-container" style="${style}">
            <div id="subtitle-text" data-clickable>${escapeHTML(currentSubtitle.text)}</div>
          </div>`
-      : `<div id="subtitle-container">
+      : `<div id="subtitle-container" style="${style}">
            <div id="subtitle-text" data-clickable></div>
          </div>`;
 
