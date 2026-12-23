@@ -1,7 +1,7 @@
 {
   "name": "Clickable Subtitles",
   "identifier": "io.github.niyaro.iina-clickable-subtitles",
-  "version": "0.0.17",
+  "version": "0.0.18",
   "description": "Makes subtitles clickable for language learning. Use macOS Look Up to translate and define words directly from subtitles.",
   "author": {
     "name": "P. Kerim Friedman",

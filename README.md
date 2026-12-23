@@ -97,12 +97,12 @@ The plugin:
 - Check IINA logs (Help → Show Log Viewer) for errors
 
 ### Font too small/large
-The plugin uses responsive sizing:
-- **Large windows**: 5vh font size
-- **Medium windows** (≤600px): 6vh font size
-- **Small windows** (≤400px): 7vh font size
+The overlay follows the current IINA/mpv text subtitle font, size, scale,
+vertical position, and margin. Changes are reflected without restarting IINA.
+A soft shadow maintains contrast without drawing outlines through glyphs.
+The overlay approximates the native renderer; ASS styling, bitmap subtitles,
+and non-default video-relative or fixed-pixel scaling are not replicated.
 
-If you need custom sizing, you can modify `index.js` and rebuild.
 
 ## Development
 
@@ -128,7 +128,7 @@ npm install
 
 - **Architecture**: Uses IINA's `overlay.simpleMode()` for direct content injection
 - **Subtitle tracking**: Polls `mpv.getString("sub-text")` every 100ms
-- **Styling**: CSS with responsive breakpoints and webkit-text-stroke for outlines
+- **Styling**: CSS with responsive sizing, mpv subtitle preferences, and text shadows
 - **Text selection**: Native browser text selection enabled with `user-select: text`
 
 ## License
